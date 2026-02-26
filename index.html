@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Premier Academy - Advanced Analytics Portal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- html2canvas for image generation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&family=Libre+Barcode+128&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f8fafc; }
+        .tab-active { background-color: #4f46e5; color: white; }
+        @media print {
+            .no-print { display: none; }
+            body { background: white; }
+            .print-container { border: none !important; box-shadow: none !important; }
+        }
+        .barcode { font-family: 'Libre Barcode 128', cursive; font-size: 40px; }
+        input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+        
+        /* Ensure the capture target has a white background and looks consistent */
+        #transcript-content {
+            background-color: white;
+            min-height: 800px;
+        }
+    </style>
+</head>
+<body class="text-slate-900">
+
+    <div id="app">
+        <!-- HOME SCREEN -->
+        <div id="screen-home" class="min-h-screen flex flex-col items-center justify-center p-6 text-center">
+            <div class="mb-12">
+                <div class="bg-indigo-700 w-24 h-24 rounded-3xl flex items-center justify-center text-white mx-auto mb-6 shadow-2xl rotate-3">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+                </div>
+                <h1 class="text-4xl font-black uppercase tracking-tighter italic text-slate-900">Premier Academy</h1>
+                <p class="text-slate-400 font-bold tracking-[0.4em] text-[10px] mt-2 uppercase">Subject Management & Analytics</p>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 w-full max-w-2xl">
+                <button onclick="showScreen('parent')" class="bg-white p-10 rounded-[3rem] border-2 border-slate-100 shadow-sm hover:border-indigo-500 hover:shadow-xl transition-all text-left group">
+                    <div class="text-indigo-600 mb-6 group-hover:scale-110 transition-transform"><svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 1 0-16 0"/></svg></div>
+                    <h3 class="font-black uppercase text-lg italic">Parent Access</h3>
+                    <p class="text-slate-500 text-sm mt-1">Check transcript and stream rankings.</p>
+                </button>
+                <button onclick="showScreen('admin-login')" class="bg-slate-900 p-10 rounded-[3rem] text-white shadow-2xl hover:bg-slate-800 transition-all text-left group">
+                    <div class="text-indigo-400 mb-6 group-hover:scale-110 transition-transform"><svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
+                    <h3 class="font-black uppercase text-lg italic">Admin Portal</h3>
+                    <p class="text-slate-400 text-sm mt-1">Configure subjects, marks, and settings.</p>
+                </button>
+            </div>
+        </div>
+
+        <!-- PARENT SEARCH -->
+        <div id="screen-parent" class="hidden min-h-screen p-6 flex flex-col items-center justify-center">
+            <div id="parent-search-box" class="w-full max-w-md">
+                <button onclick="showScreen('home')" class="mb-6 text-[11px] font-black uppercase text-slate-400 flex items-center gap-2 hover:text-slate-900 transition-colors">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m15 18-6-6 6-6"/></svg> Home
+                </button>
+                <div class="bg-white p-12 rounded-[3.5rem] shadow-2xl text-center border border-slate-100">
+                    <h2 class="text-2xl font-black uppercase mb-8 italic">Transcript Inquiry</h2>
+                    <input type="text" id="parent-search-input" placeholder="STUDENT ID" class="w-full p-6 bg-slate-50 border-2 border-slate-100 rounded-3xl text-center font-black uppercase mb-6 focus:border-indigo-600 outline-none transition-all text-xl">
+                    <button onclick="searchStudent()" class="w-full bg-indigo-700 text-white py-6 rounded-3xl font-black uppercase shadow-lg shadow-indigo-200 active:scale-95 transition-all">Generate Report</button>
+                </div>
+            </div>
+
+            <!-- THE REPORT CARD -->
+            <div id="report-card-display" class="hidden w-full max-w-4xl py-12">
+                <button onclick="closeReport()" class="no-print mb-8 text-[11px] font-black uppercase text-slate-400 flex items-center gap-2 hover:text-slate-900">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m15 18-6-6 6-6"/></svg> Back to Search
+                </button>
+                
+                <!-- This container is what we capture as an image -->
+                <div id="transcript-content" class="bg-white p-10 shadow-2xl rounded-sm border-t-[12px] border-indigo-900">
+                    <div class="flex justify-between items-start border-b-2 border-slate-900 pb-8 mb-8">
+                        <div>
+                            <h4 class="font-black text-xs uppercase tracking-widest text-indigo-700">Official Academic Record</h4>
+                            <h2 class="text-4xl font-black uppercase italic mt-1">Student Performance</h2>
+                        </div>
+                        <div class="text-right">
+                            <div class="barcode">REF12345678</div>
+                            <div class="mt-2 text-[10px] font-mono font-bold text-slate-900 bg-slate-100 px-2 py-1 rounded">
+                                TRACKING ID: <span id="report-random-id"></span>
+                            </div>
+                            <p id="report-date" class="text-[9px] font-black uppercase text-slate-400 mt-2"></p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-8 mb-8 bg-slate-50 p-6 rounded-xl border border-slate-100">
+                        <div>
+                            <p class="text-[9px] font-black uppercase text-slate-400">Learner Name</p>
+                            <h3 id="rc-name" class="text-xl font-black uppercase italic"></h3>
+                            <p id="rc-id" class="text-[10px] font-black text-indigo-600 mt-1"></p>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-[9px] font-black uppercase text-slate-400">Grade & Stream</p>
+                            <h3 id="rc-class" class="text-xl font-black"></h3>
+                        </div>
+                    </div>
+
+                    <div class="mb-10">
+                        <table class="w-full text-left">
+                            <thead>
+                                <tr class="border-b-2 border-slate-900 text-[10px] font-black uppercase italic">
+                                    <th class="py-3">Subject Name</th>
+                                    <th class="py-3 text-center">Score</th>
+                                    <th class="py-3 text-center">Out of</th>
+                                    <th class="py-3 text-center">Grade</th>
+                                    <th class="py-3 text-center">Class Rank</th>
+                                    <th class="py-3 text-right">Stream Rank</th>
+                                </tr>
+                            </thead>
+                            <tbody id="rc-scores-body" class="font-bold"></tbody>
+                        </table>
+                    </div>
+
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-10">
+                        <div class="border-2 border-slate-900 p-4 text-center">
+                            <p class="text-[9px] font-black uppercase">Total Marks</p>
+                            <h4 id="rc-total" class="text-2xl font-black"></h4>
+                        </div>
+                        <div class="border-2 border-slate-900 p-4 text-center">
+                            <p class="text-[9px] font-black uppercase italic">Aggregate %</p>
+                            <h4 id="rc-perc" class="text-2xl font-black"></h4>
+                        </div>
+                        <div class="bg-slate-100 p-4 text-center">
+                            <p class="text-[9px] font-black uppercase">Class Rank</p>
+                            <h4 id="rc-rank-class" class="text-2xl font-black"></h4>
+                        </div>
+                        <div class="bg-indigo-900 text-white p-4 text-center">
+                            <p class="text-[9px] font-black uppercase opacity-60">Global Rank</p>
+                            <h4 id="rc-rank-stream" class="text-2xl font-black"></h4>
+                        </div>
+                    </div>
+
+                    <div class="mt-8 pt-8 border-t border-slate-100 flex justify-between items-end">
+                        <div class="max-w-xs">
+                            <p class="text-[11px] font-black uppercase mb-2 italic">Faculty Remarks:</p>
+                            <p id="rc-comment" class="text-[10px] font-medium text-slate-600 uppercase"></p>
+                        </div>
+                        <div class="text-center w-48">
+                            <div class="h-10 border-b border-slate-300 mb-2 italic text-indigo-700 font-serif">Academic Registrar</div>
+                            <p class="text-[9px] font-black uppercase">Signature & Stamp</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="no-print mt-8 flex flex-col items-center gap-4">
+                    <button id="download-btn" onclick="downloadReportAsImage()" class="flex items-center gap-3 bg-indigo-700 hover:bg-indigo-800 text-white px-10 py-5 rounded-2xl font-black uppercase text-sm shadow-xl transition-all active:scale-95">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+                        Download Report (.png)
+                    </button>
+                    <p class="text-[10px] font-black uppercase text-slate-400">Capture includes secure tracking ID and Barcode</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- STAFF LOGIN -->
+        <div id="screen-admin-login" class="hidden min-h-screen p-6 flex flex-col items-center justify-center">
+            <div class="w-full max-w-sm bg-white p-12 rounded-[3.5rem] shadow-2xl border border-slate-100 text-center">
+                <h2 class="text-2xl font-black uppercase mb-8 italic text-slate-900">Staff Access</h2>
+                <input type="password" id="admin-pin" placeholder="PIN" class="w-full p-6 bg-slate-50 border-2 border-slate-100 rounded-3xl text-center font-black text-3xl tracking-[0.5em] mb-6 outline-none focus:border-indigo-600 transition-all">
+                <button onclick="login()" class="w-full bg-slate-900 text-white py-6 rounded-3xl font-black uppercase shadow-xl">Enter</button>
+                <button onclick="showScreen('home')" class="mt-8 text-[11px] font-black uppercase text-slate-400 block w-full">Back</button>
+            </div>
+        </div>
+
+        <!-- ADMIN DASHBOARD -->
+        <div id="screen-dashboard" class="hidden min-h-screen p-4 md:p-10 flex flex-col">
+            <div class="max-w-7xl mx-auto w-full flex-1 flex flex-col">
+                <header class="flex flex-col md:flex-row justify-between items-end mb-10 gap-6">
+                    <div>
+                        <h2 class="text-4xl font-black uppercase italic tracking-tighter">Academic Control</h2>
+                        <p class="text-[11px] font-black text-slate-400 uppercase tracking-[0.3em] mt-2">Manage Registry & Subject Parameters</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2 bg-white p-2 rounded-2xl shadow-sm border border-slate-100">
+                        <button onclick="switchTab('registry')" id="tab-registry" class="px-6 py-3 font-black uppercase text-[10px] tab-active rounded-xl transition-all">Registry</button>
+                        <button onclick="switchTab('settings')" id="tab-settings" class="px-6 py-3 font-black uppercase text-[10px] text-slate-400 rounded-xl transition-all">Subject Settings</button>
+                        <button onclick="switchTab('merit')" id="tab-merit" class="px-6 py-3 font-black uppercase text-[10px] text-slate-400 rounded-xl transition-all">Merit Board</button>
+                        <button onclick="showScreen('home')" class="px-4 py-3 bg-rose-50 text-rose-600 rounded-xl font-black text-[10px] uppercase">Log Out</button>
+                    </div>
+                </header>
+
+                <div id="tab-content-registry" class="grid grid-cols-1 lg:grid-cols-3 gap-8 flex-1">
+                    <div class="bg-white rounded-[3rem] border border-slate-200 overflow-hidden shadow-sm flex flex-col h-[700px]">
+                        <div class="p-8 bg-slate-50 border-b flex justify-between items-center">
+                            <span class="text-[11px] font-black uppercase text-slate-400">Learner List</span>
+                            <button onclick="addStudent()" class="bg-indigo-700 text-white px-5 py-2.5 rounded-xl text-[10px] font-black uppercase">+ New Student</button>
+                        </div>
+                        <div id="student-list-container" class="divide-y overflow-y-auto flex-1"></div>
+                    </div>
+                    <div id="editor-container" class="lg:col-span-2 bg-white rounded-[3rem] border-2 border-dashed border-slate-200 p-12 shadow-sm flex flex-col justify-center items-center text-slate-300">
+                        <p class="font-black uppercase text-xs tracking-widest italic text-center">Select a student to edit marks</p>
+                    </div>
+                </div>
+
+                <div id="tab-content-settings" class="hidden flex-1">
+                    <div class="bg-white rounded-[3rem] border border-slate-100 shadow-sm p-12">
+                        <div class="flex justify-between items-center mb-10">
+                            <div>
+                                <h3 class="text-2xl font-black uppercase italic">Subject Configuration</h3>
+                                <p class="text-xs font-black text-slate-400 mt-1 uppercase">Define curriculum parameters</p>
+                            </div>
+                            <button onclick="addSubject()" class="bg-indigo-700 text-white px-8 py-3 rounded-2xl font-black uppercase text-xs">+ Add Subject</button>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="subject-settings-grid"></div>
+                    </div>
+                </div>
+
+                <div id="tab-content-merit" class="hidden flex-1 flex flex-col gap-6">
+                    <div class="bg-white p-8 rounded-[3rem] border border-slate-100 shadow-sm grid grid-cols-1 md:grid-cols-4 gap-6 items-end">
+                        <div>
+                            <label class="block text-[9px] font-black uppercase text-slate-400 mb-2">Grade</label>
+                            <select id="merit-grade-select" onchange="renderMeritList()" class="w-full bg-slate-50 border-2 border-slate-100 px-4 py-3 rounded-xl font-black uppercase text-[11px] outline-none">
+                                <option value="Grade 4">Grade 4</option>
+                                <option value="Grade 5">Grade 5</option>
+                                <option value="Grade 6">Grade 6</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[9px] font-black uppercase text-slate-400 mb-2">Scope</label>
+                            <select id="merit-scope-select" onchange="renderMeritList()" class="w-full bg-slate-50 border-2 border-slate-100 px-4 py-3 rounded-xl font-black uppercase text-[11px] outline-none">
+                                <option value="stream">Full Stream</option>
+                                <option value="class">Class Only</option>
+                            </select>
+                        </div>
+                        <div id="class-filter-container" class="hidden">
+                            <label class="block text-[9px] font-black uppercase text-slate-400 mb-2">Class Section</label>
+                            <select id="merit-class-select" onchange="renderMeritList()" class="w-full bg-slate-50 border-2 border-slate-100 px-4 py-3 rounded-xl font-black uppercase text-[11px] outline-none">
+                                <option value="A">A</option><option value="B">B</option><option value="C">C</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-[3.5rem] border border-slate-100 shadow-sm p-10 flex-1 flex flex-col overflow-hidden">
+                        <div class="overflow-x-auto flex-1">
+                            <table class="w-full text-left">
+                                <thead id="merit-head"></thead>
+                                <tbody id="merit-list-body" class="font-bold"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Core State
+        let subjects = [
+            { id: 'sub_1', name: 'Mathematics', outOf: 100 },
+            { id: 'sub_2', name: 'English', outOf: 100 },
+            { id: 'sub_3', name: 'Science', outOf: 100 }
+        ];
+
+        let students = [
+            { id: '1001', name: 'James Wilson', grade: 'Grade 4', section: 'A', marks: { sub_1: 85, sub_2: 90, sub_3: 78 } }
+        ];
+
+        // Random ID Generator for Report Form
+        function generateTrackingID() {
+            const min = -999999999999;
+            const max = 999999999999;
+            const random = Math.floor(Math.random() * (max - min + 1)) + min;
+            return random.toLocaleString('en-US');
+        }
+
+        // Image Download Functionality
+        async function downloadReportAsImage() {
+            const btn = document.getElementById('download-btn');
+            const originalText = btn.innerHTML;
+            
+            try {
+                btn.disabled = true;
+                btn.innerHTML = '<span class="animate-pulse">Processing Capture...</span>';
+                
+                const element = document.getElementById('transcript-content');
+                const studentName = document.getElementById('rc-name').innerText.replace(/\s+/g, '_');
+                const trackingID = document.getElementById('report-random-id').innerText;
+
+                // Create high-resolution canvas
+                const canvas = await html2canvas(element, {
+                    scale: 2, // Double resolution for clarity
+                    useCORS: true,
+                    backgroundColor: '#ffffff',
+                    logging: false
+                });
+
+                // Convert to data URL
+                const image = canvas.toDataURL("image/png", 1.0);
+                
+                // Create dummy link to trigger download
+                const link = document.createElement('a');
+                link.download = `Report_${studentName}_${trackingID}.png`;
+                link.href = image;
+                link.click();
+
+            } catch (err) {
+                console.error(err);
+                alert("Image capture failed. Please try again.");
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = originalText;
+            }
+        }
+
+        const calculatePercentage = (marks) => {
+            let totalObtained = 0;
+            let totalPossible = 0;
+            subjects.forEach(sub => {
+                totalObtained += marks[sub.id] || 0;
+                totalPossible += sub.outOf;
+            });
+            return totalPossible > 0 ? (totalObtained / totalPossible) * 100 : 0;
+        };
+
+        const getGrade = (score, outOf) => {
+            const perc = (score / outOf) * 100;
+            if (perc >= 80) return "E";
+            if (perc >= 65) return "M";
+            if (perc >= 50) return "A";
+            return "B";
+        };
+
+        function showScreen(id) {
+            document.querySelectorAll('#app > div').forEach(div => div.classList.add('hidden'));
+            document.getElementById('screen-' + id).classList.remove('hidden');
+        }
+
+        function switchTab(tab) {
+            ['registry', 'settings', 'merit'].forEach(t => {
+                const el = document.getElementById('tab-content-' + t);
+                const btn = document.getElementById('tab-' + t);
+                if(el) el.classList.add('hidden');
+                if(btn) btn.classList.remove('tab-active');
+            });
+            document.getElementById('tab-content-' + tab).classList.remove('hidden');
+            document.getElementById('tab-' + tab).classList.add('tab-active');
+            
+            if(tab === 'registry') renderStudentList();
+            if(tab === 'settings') renderSubjectSettings();
+            if(tab === 'merit') renderMeritList();
+        }
+
+        function login() {
+            if(document.getElementById('admin-pin').value === '2026') {
+                showScreen('dashboard');
+                document.getElementById('admin-pin').value = '';
+            } else { alert("Access Denied"); }
+        }
+
+        function renderSubjectSettings() {
+            const container = document.getElementById('subject-settings-grid');
+            container.innerHTML = subjects.map(sub => `
+                <div class="bg-slate-50 p-6 rounded-[2rem] border-2 border-slate-100 hover:border-indigo-200 transition-all">
+                    <div class="mb-4">
+                        <label class="text-[9px] font-black uppercase text-slate-400">Subject Name</label>
+                        <input type="text" value="${sub.name}" onchange="updateSubject('${sub.id}', 'name', this.value)" class="w-full bg-transparent font-black uppercase text-lg outline-none">
+                    </div>
+                    <div>
+                        <label class="text-[9px] font-black uppercase text-slate-400">Out Of (Max Score)</label>
+                        <input type="number" value="${sub.outOf}" onchange="updateSubject('${sub.id}', 'outOf', this.value)" class="w-full bg-transparent font-black text-2xl outline-none">
+                    </div>
+                    <button onclick="deleteSubject('${sub.id}')" class="mt-4 text-[9px] font-black text-rose-500 uppercase hover:underline">Remove Subject</button>
+                </div>
+            `).join('');
+        }
+
+        function updateSubject(id, field, value) {
+            const sub = subjects.find(s => s.id === id);
+            if(sub) sub[field] = field === 'outOf' ? parseInt(value) || 0 : value;
+        }
+
+        function addSubject() {
+            const name = prompt("Enter Subject Name:");
+            if(!name) return;
+            const id = 'sub_' + Date.now();
+            subjects.push({ id, name, outOf: 100 });
+            renderSubjectSettings();
+        }
+
+        function deleteSubject(id) {
+            if(confirm("Remove subject?")) {
+                subjects = subjects.filter(s => s.id !== id);
+                renderSubjectSettings();
+            }
+        }
+
+        function renderStudentList() {
+            const container = document.getElementById('student-list-container');
+            container.innerHTML = students.map(s => `
+                <div onclick="editStudent('${s.id}')" class="p-6 hover:bg-slate-50 cursor-pointer border-l-4 border-transparent hover:border-indigo-700 transition-all">
+                    <p class="font-black text-sm uppercase italic text-slate-900">${s.name}</p>
+                    <p class="text-[9px] font-black text-slate-400 uppercase mt-1">${s.grade} - ${s.section} • ID: ${s.id}</p>
+                </div>
+            `).join('');
+        }
+
+        function editStudent(id) {
+            const s = students.find(x => x.id === id);
+            const editor = document.getElementById('editor-container');
+            editor.className = "lg:col-span-2 bg-white rounded-[3rem] border border-slate-200 p-12 shadow-sm flex flex-col";
+            editor.innerHTML = `
+                <div class="flex justify-between items-start mb-8 pb-6 border-b">
+                    <div><h3 class="text-3xl font-black uppercase italic">${s.name}</h3></div>
+                    <button onclick="deleteStudent('${s.id}')" class="text-rose-600 text-[10px] font-black uppercase">Delete</button>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
+                    ${subjects.map(sub => `
+                        <div class="bg-slate-50 p-6 rounded-3xl border-2 border-slate-50 focus-within:border-indigo-600">
+                            <label class="block text-[9px] font-black uppercase text-slate-400 mb-2">${sub.name} (Max: ${sub.outOf})</label>
+                            <input type="number" value="${s.marks[sub.id] || 0}" 
+                                onchange="updateMark('${s.id}', '${sub.id}', this.value, ${sub.outOf})" 
+                                class="w-full bg-transparent font-black text-3xl outline-none">
+                        </div>
+                    `).join('')}
+                </div>
+                <button onclick="switchTab('registry')" class="bg-slate-900 text-white py-5 rounded-2xl font-black uppercase text-xs">Save Records</button>
+            `;
+        }
+
+        function updateMark(sid, subId, val, max) {
+            const s = students.find(x => x.id === sid);
+            if(s) s.marks[subId] = Math.min(max, Math.max(0, parseInt(val) || 0));
+        }
+
+        function addStudent() {
+            const name = prompt("Name:"); if(!name) return;
+            const id = Math.floor(1000 + Math.random() * 9000).toString();
+            students.push({ id, name, grade: 'Grade 4', section: 'A', marks: {} });
+            renderStudentList();
+        }
+
+        function deleteStudent(id) {
+            if(confirm("Delete student?")) {
+                students = students.filter(s => s.id !== id);
+                renderStudentList();
+                document.getElementById('editor-container').innerHTML = '<p class="font-black uppercase text-xs tracking-widest italic text-center text-slate-300">Select a student to edit marks</p>';
+            }
+        }
+
+        function getRankings(sid, targetField = 'total') {
+            const student = students.find(s => s.id === sid);
+            const getVal = (st) => {
+                if(targetField === 'total') {
+                    return subjects.reduce((acc, sub) => acc + (st.marks[sub.id] || 0), 0);
+                }
+                return st.marks[targetField] || 0;
+            };
+
+            const stream = students.filter(s => s.grade === student.grade).sort((a,b) => getVal(b) - getVal(a));
+            const cls = stream.filter(s => s.section === student.section);
+
+            return {
+                streamRank: stream.findIndex(s => s.id === sid) + 1,
+                streamCount: stream.length,
+                classRank: cls.findIndex(s => s.id === sid) + 1,
+                classCount: cls.length
+            };
+        }
+
+        function searchStudent() {
+            const id = document.getElementById('parent-search-input').value;
+            const s = students.find(x => x.id === id);
+            if(!s) return alert("Student ID not found.");
+
+            const ranks = getRankings(id);
+            document.getElementById('parent-search-box').classList.add('hidden');
+            document.getElementById('report-card-display').classList.remove('hidden');
+            
+            // Set Dynamic/Random data
+            document.getElementById('report-random-id').innerText = generateTrackingID();
+            document.getElementById('rc-name').innerText = s.name;
+            document.getElementById('rc-class').innerText = `${s.grade} - ${s.section}`;
+            document.getElementById('rc-id').innerText = "SID-" + s.id;
+            document.getElementById('report-date').innerText = "ISSUED: " + new Date().toLocaleDateString();
+
+            let totalObtained = 0;
+            let totalPossible = 0;
+            
+            document.getElementById('rc-scores-body').innerHTML = subjects.map(sub => {
+                const score = s.marks[sub.id] || 0;
+                totalObtained += score;
+                totalPossible += sub.outOf;
+                const subRank = getRankings(id, sub.id);
+                return `
+                    <tr class="border-b border-slate-50">
+                        <td class="py-4 uppercase text-xs font-black">${sub.name}</td>
+                        <td class="py-4 text-center text-lg">${score}</td>
+                        <td class="py-4 text-center text-slate-400 text-sm italic">${sub.outOf}</td>
+                        <td class="py-4 text-center text-indigo-700 font-black">${getGrade(score, sub.outOf)}</td>
+                        <td class="py-4 text-center text-slate-400 text-xs">${subRank.classRank}/${subRank.classCount}</td>
+                        <td class="py-4 text-right text-xs">${subRank.streamRank}/${subRank.streamCount}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            const perc = (totalObtained / totalPossible) * 100;
+            document.getElementById('rc-total').innerText = `${totalObtained} / ${totalPossible}`;
+            document.getElementById('rc-perc').innerText = perc.toFixed(1) + "%";
+            document.getElementById('rc-rank-class').innerText = `${ranks.classRank} / ${ranks.classCount}`;
+            document.getElementById('rc-rank-stream').innerText = `${ranks.streamRank} / ${ranks.streamCount}`;
+            document.getElementById('rc-comment').innerText = perc > 70 ? "Excellent academic discipline. Maintain momentum." : "Consistent effort noted. Targeted revision recommended.";
+        }
+
+        function closeReport() {
+            document.getElementById('parent-search-box').classList.remove('hidden');
+            document.getElementById('report-card-display').classList.add('hidden');
+        }
+
+        function renderMeritList() {
+            const grade = document.getElementById('merit-grade-select').value;
+            const scope = document.getElementById('merit-scope-select').value;
+            const section = document.getElementById('merit-class-select')?.value || 'A';
+
+            document.getElementById('class-filter-container').classList.toggle('hidden', scope === 'stream');
+
+            let list = students.filter(s => s.grade === grade);
+            if(scope === 'class') list = list.filter(s => s.section === section);
+
+            list.sort((a,b) => {
+                const getSum = (st) => subjects.reduce((acc, sub) => acc + (st.marks[sub.id] || 0), 0);
+                return getSum(b) - getSum(a);
+            });
+
+            document.getElementById('merit-head').innerHTML = `
+                <tr class="text-[10px] font-black uppercase text-slate-400 border-b-2">
+                    <th class="pb-4 px-4">Rank</th>
+                    <th class="pb-4 px-4">Learner</th>
+                    <th class="pb-4 px-4">Cls</th>
+                    ${subjects.map(s => `<th class="pb-4 px-4 text-center">${s.name}</th>`).join('')}
+                    <th class="pb-4 px-4 text-right">Aggregate</th>
+                </tr>
+            `;
+
+            document.getElementById('merit-list-body').innerHTML = list.map((s, i) => `
+                <tr class="border-b hover:bg-slate-50">
+                    <td class="py-5 px-4 font-black text-indigo-600">#${i+1}</td>
+                    <td class="py-5 px-4 uppercase text-[11px] font-black">${s.name}</td>
+                    <td class="py-5 px-4 text-[10px] text-slate-400">${s.section}</td>
+                    ${subjects.map(sub => `<td class="py-5 px-4 text-center text-sm">${s.marks[sub.id] || 0}</td>`).join('')}
+                    <td class="py-5 px-4 text-right font-black text-indigo-700">${subjects.reduce((a,b) => a+(s.marks[b.id]||0), 0)}</td>
+                </tr>
+            `).join('');
+        }
+
+        window.onload = () => {
+            renderStudentList();
+        };
+    </script>
+</body>
+</html>
